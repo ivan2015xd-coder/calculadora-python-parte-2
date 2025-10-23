@@ -1,0 +1,819 @@
+import tkinter as tk
+from tkinter import ttk, messagebox, filedialog
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+import pandas as pd
+from scipy import stats
+import json
+
+class PseudorandomGenerator:
+    """Clase principal para generar números pseudoaleatorios"""
+    
+    def __init__(self):
+        self.numbers = []
+        self.seed = None
+    
+    def cuadrados_medios(self, seed, n):
+        """Método de Cuadrados Medios"""
+        if seed <= 0 or len(str(seed)) % 2 != 0:
+            raise ValueError("La semilla debe ser positiva y tener un número par de dígitos")
+        
+        self.seed = seed
+        numbers = []
+        current = seed
+        digits = len(str(seed))
+        
+        for _ in range(n):
+            square = current ** 2
+            square_str = str(square).zfill(2 * digits)
+            start = (len(square_str) - digits) // 2
+            current = int(square_str[start:start + digits])
+            random_num = current / (10 ** digits)
+            numbers.append(random_num)
+            if current == 0:
+                break
+                
+        self.numbers = numbers
+        return numbers
+    
+    def productos_medios(self, seed1, seed2, n):
+        """Método de Productos Medios"""
+        if seed1 <= 0 or seed2 <= 0:
+            raise ValueError("Las semillas deben ser positivas")
+        
+        self.seed = (seed1, seed2)
+        numbers = []
+        x0, x1 = seed1, seed2
+        digits = max(len(str(seed1)), len(str(seed2)))
+        
+        for _ in range(n):
+            product = x0 * x1
+            product_str = str(product).zfill(2 * digits)
+            start = (len(product_str) - digits) // 2
+            new_number = int(product_str[start:start + digits])
+            random_num = new_number / (10 ** digits)
+            numbers.append(random_num)
+            x0, x1 = x1, new_number
+            
+        self.numbers = numbers
+        return numbers
+    
+    def multiplicador_congruencial(self, seed, a, m, n):
+        """Método del Multiplicador Congruencial"""
+        self.seed = seed
+        numbers = []
+        x = seed
+        
+        for _ in range(n):
+            x = (a * x) % m
+            random_num = x / m
+            numbers.append(random_num)
+            
+        self.numbers = numbers
+        return numbers
+    
+    def juego_vida_conway(self, n, size=10):
+        """Juego de la Vida - Conway (genera números basados en células vivas)"""
+        self.seed = "Conway"
+        # Inicializar tablero aleatorio
+        board = np.random.choice([0, 1], size=(size, size), p=[0.7, 0.3])
+        numbers = []
+        
+        for _ in range(n):
+            # Contar vecinos vivos
+            padded = np.pad(board, 1, mode='constant')
+            neighbors = sum([
+                np.roll(np.roll(padded, i, 0), j, 1)
+                for i in (-1, 0, 1) for j in (-1, 0, 1)
+                if (i != 0 or j != 0)
+            ])[1:-1, 1:-1]
+            
+            # Reglas de Conway
+            board = ((board == 1) & ((neighbors == 2) | (neighbors == 3))) | \
+                    ((board == 0) & (neighbors == 3))
+            
+            # Generar número pseudoaleatorio
+            alive_cells = np.sum(board)
+            random_num = (alive_cells / (size * size))
+            numbers.append(random_num)
+        
+        self.numbers = numbers
+        return numbers
+    
+    def regla_30(self, n, size=50):
+        """Regla 30 - Autómata Celular"""
+        self.seed = "Regla30"
+        # Inicializar con una célula activa en el centro
+        cells = np.zeros(size, dtype=int)
+        cells[size // 2] = 1
+        numbers = []
+        
+        for _ in range(n):
+            # Aplicar regla 30
+            left = np.roll(cells, 1)
+            right = np.roll(cells, -1)
+            
+            new_cells = np.zeros(size, dtype=int)
+            for i in range(size):
+                pattern = left[i] * 4 + cells[i] * 2 + right[i]
+                # Regla 30: 00011110 en binario
+                new_cells[i] = 1 if pattern in [1, 2, 3, 4] else 0
+            
+            cells = new_cells
+            # Generar número del centro
+            random_num = cells[size // 2]
+            numbers.append(random_num)
+        
+        # Normalizar
+        self.numbers = [x / max(numbers) if max(numbers) > 0 else x for x in numbers]
+        return self.numbers
+    
+    def regla_90(self, n, size=50):
+        """Regla 90 - Autómata Celular"""
+        self.seed = "Regla90"
+        cells = np.zeros(size, dtype=int)
+        cells[size // 2] = 1
+        numbers = []
+        
+        for _ in range(n):
+            left = np.roll(cells, 1)
+            right = np.roll(cells, -1)
+            
+            new_cells = np.zeros(size, dtype=int)
+            for i in range(size):
+                pattern = left[i] * 4 + cells[i] * 2 + right[i]
+                # Regla 90: 01011010 en binario
+                new_cells[i] = 1 if pattern in [1, 3, 4, 6] else 0
+            
+            cells = new_cells
+            random_num = np.sum(cells) / size
+            numbers.append(random_num)
+        
+        self.numbers = numbers
+        return numbers
+    
+    def generador_uniforme(self, a, b, n):
+        """Generador de Números Uniformes [a,b]"""
+        self.seed = (a, b)
+        numbers = np.random.uniform(a, b, n).tolist()
+        self.numbers = numbers
+        return numbers
+    
+    def generador_exponencial(self, lambda_param, n):
+        """Generador de Números Exponenciales"""
+        self.seed = lambda_param
+        numbers = np.random.exponential(1/lambda_param, n).tolist()
+        # Normalizar entre 0 y 1
+        max_val = max(numbers)
+        self.numbers = [x/max_val for x in numbers]
+        return self.numbers
+    
+    def generador_gamma(self, shape, scale, n):
+        """Generador de Números Gamma"""
+        self.seed = (shape, scale)
+        numbers = np.random.gamma(shape, scale, n).tolist()
+        # Normalizar entre 0 y 1
+        max_val = max(numbers)
+        self.numbers = [x/max_val for x in numbers]
+        return self.numbers
+    
+    def generador_normal(self, mean, std, n):
+        """Generador de Números Normales"""
+        self.seed = (mean, std)
+        numbers = np.random.normal(mean, std, n).tolist()
+        # Normalizar entre 0 y 1
+        min_val, max_val = min(numbers), max(numbers)
+        self.numbers = [(x - min_val)/(max_val - min_val) for x in numbers]
+        return self.numbers
+    
+    def generador_weibull(self, shape, scale, n):
+        """Generador de Números Weibull"""
+        self.seed = (shape, scale)
+        numbers = (scale * np.random.weibull(shape, n)).tolist()
+        # Normalizar entre 0 y 1
+        max_val = max(numbers)
+        self.numbers = [x/max_val for x in numbers]
+        return self.numbers
+
+class StatisticalTests:
+    """Clase para realizar pruebas estadísticas"""
+    
+    @staticmethod
+    def prueba_medias(numbers, alpha=0.05):
+        """Prueba de medias"""
+        if len(numbers) < 30:
+            return False, 0, 0, "Se requieren al menos 30 números para la prueba"
+        
+        media_muestral = np.mean(numbers)
+        media_esperada = 0.5
+        n = len(numbers)
+        z_calc = (media_muestral - media_esperada) / (1/np.sqrt(12*n))
+        z_alpha_2 = stats.norm.ppf(1 - alpha/2)
+        passed = abs(z_calc) < z_alpha_2
+        
+        return passed, z_calc, z_alpha_2, f"Media muestral: {media_muestral:.6f}"
+    
+    @staticmethod
+    def prueba_varianza(numbers, alpha=0.05):
+        """Prueba de varianza"""
+        if len(numbers) < 30:
+            return False, 0, 0, "Se requieren al menos 30 números para la prueba"
+        
+        varianza_muestral = np.var(numbers, ddof=1)
+        varianza_esperada = 1/12
+        n = len(numbers)
+        chi2_calc = (n-1) * varianza_muestral / varianza_esperada
+        chi2_lower = stats.chi2.ppf(alpha/2, n-1)
+        chi2_upper = stats.chi2.ppf(1-alpha/2, n-1)
+        passed = chi2_lower < chi2_calc < chi2_upper
+        
+        return passed, chi2_calc, (chi2_lower, chi2_upper), f"Varianza muestral: {varianza_muestral:.6f}"
+    
+    @staticmethod
+    def prueba_uniformidad(numbers, k=10, alpha=0.05):
+        """Prueba de uniformidad (Chi-cuadrado)"""
+        if len(numbers) < k:
+            return False, 0, 0, "Pocos datos para realizar la prueba"
+        
+        intervals = np.linspace(0, 1, k+1)
+        observed_freq = np.histogram(numbers, intervals)[0]
+        expected_freq = len(numbers) / k
+        chi2_calc = np.sum((observed_freq - expected_freq)**2 / expected_freq)
+        chi2_critical = stats.chi2.ppf(1-alpha, k-1)
+        passed = chi2_calc < chi2_critical
+        
+        return passed, chi2_calc, chi2_critical, observed_freq
+    
+    @staticmethod
+    def prueba_kolmogorov_smirnov(numbers):
+        """Prueba de Kolmogorov-Smirnov"""
+        if len(numbers) < 5:
+            return False, 0, 0, "Pocos datos para realizar la prueba"
+        
+        ks_stat, p_value = stats.kstest(numbers, 'uniform')
+        passed = p_value > 0.05
+        
+        return passed, ks_stat, p_value, f"p-value: {p_value:.4f}"
+
+class PRNGApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Calculadora de Números Pseudoaleatorios")
+        self.root.geometry("1400x900")
+        self.root.configure(bg='#1a1a2e')
+        
+        self.generator = PseudorandomGenerator()
+        self.current_numbers = []
+        self.current_method = None
+        
+        self.create_main_screen()
+        
+    def create_main_screen(self):
+        """Crear pantalla principal de selección"""
+        for widget in self.root.winfo_children():
+            widget.destroy()
+        
+        # Título principal
+        title_label = tk.Label(self.root, 
+                              text="CALCULADORA DE NÚMEROS PSEUDOALEATORIOS",
+                              font=('Arial', 20, 'bold'),
+                              bg='#1a1a2e',
+                              fg='white')
+        title_label.pack(pady=30)
+        
+        # Frame para botones con scroll
+        canvas = tk.Canvas(self.root, bg='#1a1a2e', highlightthickness=0)
+        scrollbar = tk.Scrollbar(self.root, orient="vertical", command=canvas.yview)
+        scrollable_frame = tk.Frame(canvas, bg='#1a1a2e')
+        
+        scrollable_frame.bind(
+            "<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+        )
+        
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+        
+        # Lista de métodos
+        methods = [
+            ("1. Algoritmo de Cuadrados Medios", "cuadrados_medios"),
+            ("2. Algoritmo de Productos Medios", "productos_medios"),
+            ("3. Algoritmo de Multiplicador Constante", "multiplicador_congruencial"),
+            ("4. Juego de la Vida - Conway", "conway"),
+            ("5. Regla de 30", "regla_30"),
+            ("6. Regla de 90", "regla_90"),
+            ("7. Generador de Números Uniformes", "uniforme"),
+            ("8. Prueba Kerland - k*ERLAND", "kolmogorov"),
+            ("9. Generador de Números Exponenciales", "exponencial"),
+            ("10. Generador de Números Gamma", "gamma"),
+            ("11. Generador de Números Normales", "normal"),
+            ("12. Generador de Números Weibull", "weibull")
+        ]
+        
+        for text, method in methods:
+            btn = tk.Button(scrollable_frame,
+                           text=text,
+                           font=('Arial', 11, 'bold'),
+                           bg='#95a5a6',
+                           fg='black',
+                           width=50,
+                           height=2,
+                           border=0,
+                           cursor='hand2',
+                           command=lambda m=method: self.open_method_screen(m))
+            btn.pack(pady=3, padx=20)
+            
+            btn.bind("<Enter>", lambda e: e.widget.config(bg='#7f8c8d'))
+            btn.bind("<Leave>", lambda e: e.widget.config(bg='#95a5a6'))
+        
+        # Botón Salir
+        exit_btn = tk.Button(scrollable_frame,
+                           text="✖ Salir",
+                           font=('Arial', 11, 'bold'),
+                           bg='#95a5a6',
+                           fg='black',
+                           width=50,
+                           height=2,
+                           border=0,
+                           cursor='hand2',
+                           command=self.root.quit)
+        exit_btn.pack(pady=3, padx=20)
+        
+        canvas.pack(side="left", fill="both", expand=True, padx=20, pady=10)
+        scrollbar.pack(side="right", fill="y")
+    
+    def open_method_screen(self, method):
+        """Abrir pantalla del método seleccionado"""
+        self.current_method = method
+        
+        if method == "kolmogorov":
+            self.create_kolmogorov_screen()
+        else:
+            self.create_method_screen(method)
+    
+    def create_method_screen(self, method):
+        """Crear pantalla para un método específico"""
+        for widget in self.root.winfo_children():
+            widget.destroy()
+        
+        method_names = {
+            "cuadrados_medios": "MÉTODO DE CUADRADOS MEDIOS",
+            "productos_medios": "MÉTODO DE PRODUCTOS MEDIOS",
+            "multiplicador_congruencial": "MÉTODO DEL MULTIPLICADOR CONSTANTE",
+            "conway": "JUEGO DE LA VIDA - CONWAY",
+            "regla_30": "REGLA DE 30",
+            "regla_90": "REGLA DE 90",
+            "uniforme": "GENERADOR DE NÚMEROS UNIFORMES",
+            "exponencial": "GENERADOR DE NÚMEROS EXPONENCIALES",
+            "gamma": "GENERADOR DE NÚMEROS GAMMA",
+            "normal": "GENERADOR DE NÚMEROS NORMALES",
+            "weibull": "GENERADOR DE NÚMEROS WEIBULL"
+        }
+        
+        title_label = tk.Label(self.root,
+                              text=method_names.get(method, "GENERADOR"),
+                              font=('Arial', 18, 'bold'),
+                              bg='#1a1a2e',
+                              fg='#ff6b9d')
+        title_label.pack(pady=20)
+        
+        main_frame = tk.Frame(self.root, bg='#1a1a2e')
+        main_frame.pack(fill='both', expand=True, padx=20, pady=10)
+        
+        params_frame = tk.LabelFrame(main_frame,
+                                   text="Parámetros",
+                                   font=('Arial', 12, 'bold'),
+                                   bg='#1a1a2e',
+                                   fg='#ff6b9d',
+                                   bd=2)
+        params_frame.pack(fill='x', pady=10)
+        
+        self.create_parameter_fields(params_frame, method)
+        
+        button_frame = tk.Frame(main_frame, bg='#1a1a2e')
+        button_frame.pack(fill='x', pady=10)
+        
+        buttons = [
+            ("Generar Números", self.generate_numbers),
+            ("Prueba de Medias", self.test_medias),
+            ("Prueba de Varianza", self.test_varianza),
+            ("Prueba de Uniformidad", self.test_uniformidad),
+            ("Mostrar Histograma", self.show_histogram),
+            ("Atrás", self.create_main_screen)
+        ]
+        
+        for text, command in buttons:
+            btn = tk.Button(button_frame,
+                           text=text,
+                           font=('Arial', 10, 'bold'),
+                           bg='#6c5ce7',
+                           fg='white',
+                           width=18,
+                           height=1,
+                           border=0,
+                           cursor='hand2',
+                           command=command)
+            btn.pack(side='left', padx=5)
+            btn.bind("<Enter>", lambda e: e.widget.config(bg='#5b4cdb'))
+            btn.bind("<Leave>", lambda e: e.widget.config(bg='#6c5ce7'))
+        
+        results_frame = tk.LabelFrame(main_frame,
+                                    text="Resultados",
+                                    font=('Arial', 12, 'bold'),
+                                    bg='#1a1a2e',
+                                    fg='#ff6b9d',
+                                    bd=2)
+        results_frame.pack(fill='both', expand=True, pady=10)
+        
+        self.create_results_table(results_frame)
+    
+    def create_parameter_fields(self, parent, method):
+        """Crear campos de parámetros según el método seleccionado"""
+        tk.Label(parent, text="Cantidad de números (n):", 
+                bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=0, column=0, sticky='w', padx=10, pady=5)
+        self.n_var = tk.StringVar(value="100")
+        tk.Entry(parent, textvariable=self.n_var, width=15, font=('Arial', 10)).grid(row=0, column=1, padx=10, pady=5, sticky='w')
+        
+        if method == "cuadrados_medios":
+            tk.Label(parent, text="Semilla (par de dígitos):", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=0, column=2, sticky='w', padx=10, pady=5)
+            self.seed_var = tk.StringVar(value="5115")
+            tk.Entry(parent, textvariable=self.seed_var, width=15, font=('Arial', 10)).grid(row=0, column=3, padx=10, pady=5, sticky='w')
+            
+        elif method == "productos_medios":
+            tk.Label(parent, text="Semilla 1:", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=0, column=2, sticky='w', padx=10, pady=5)
+            self.seed1_var = tk.StringVar(value="1234")
+            tk.Entry(parent, textvariable=self.seed1_var, width=15, font=('Arial', 10)).grid(row=0, column=3, padx=10, pady=5, sticky='w')
+            
+            tk.Label(parent, text="Semilla 2:", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=1, column=0, sticky='w', padx=10, pady=5)
+            self.seed2_var = tk.StringVar(value="5678")
+            tk.Entry(parent, textvariable=self.seed2_var, width=15, font=('Arial', 10)).grid(row=1, column=1, padx=10, pady=5, sticky='w')
+            
+        elif method == "multiplicador_congruencial":
+            tk.Label(parent, text="Semilla (x0):", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=0, column=2, sticky='w', padx=10, pady=5)
+            self.seed_var = tk.StringVar(value="7")
+            tk.Entry(parent, textvariable=self.seed_var, width=15, font=('Arial', 10)).grid(row=0, column=3, padx=10, pady=5, sticky='w')
+            
+            tk.Label(parent, text="Multiplicador (a):", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=1, column=0, sticky='w', padx=10, pady=5)
+            self.a_var = tk.StringVar(value="5")
+            tk.Entry(parent, textvariable=self.a_var, width=15, font=('Arial', 10)).grid(row=1, column=1, padx=10, pady=5, sticky='w')
+            
+            tk.Label(parent, text="Módulo (m):", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=1, column=2, sticky='w', padx=10, pady=5)
+            self.m_var = tk.StringVar(value="8")
+            tk.Entry(parent, textvariable=self.m_var, width=15, font=('Arial', 10)).grid(row=1, column=3, padx=10, pady=5, sticky='w')
+        
+        elif method in ["conway"]:
+            tk.Label(parent, text="Tamaño del tablero:", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=0, column=2, sticky='w', padx=10, pady=5)
+            self.size_var = tk.StringVar(value="10")
+            tk.Entry(parent, textvariable=self.size_var, width=15, font=('Arial', 10)).grid(row=0, column=3, padx=10, pady=5, sticky='w')
+        
+        elif method in ["regla_30", "regla_90"]:
+            tk.Label(parent, text="Tamaño de células:", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=0, column=2, sticky='w', padx=10, pady=5)
+            self.size_var = tk.StringVar(value="50")
+            tk.Entry(parent, textvariable=self.size_var, width=15, font=('Arial', 10)).grid(row=0, column=3, padx=10, pady=5, sticky='w')
+        
+        elif method == "uniforme":
+            tk.Label(parent, text="Límite inferior (a):", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=0, column=2, sticky='w', padx=10, pady=5)
+            self.a_var = tk.StringVar(value="0")
+            tk.Entry(parent, textvariable=self.a_var, width=15, font=('Arial', 10)).grid(row=0, column=3, padx=10, pady=5, sticky='w')
+            
+            tk.Label(parent, text="Límite superior (b):", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=1, column=0, sticky='w', padx=10, pady=5)
+            self.b_var = tk.StringVar(value="1")
+            tk.Entry(parent, textvariable=self.b_var, width=15, font=('Arial', 10)).grid(row=1, column=1, padx=10, pady=5, sticky='w')
+        
+        elif method == "exponencial":
+            tk.Label(parent, text="Lambda (λ):", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=0, column=2, sticky='w', padx=10, pady=5)
+            self.lambda_var = tk.StringVar(value="1.5")
+            tk.Entry(parent, textvariable=self.lambda_var, width=15, font=('Arial', 10)).grid(row=0, column=3, padx=10, pady=5, sticky='w')
+        
+        elif method == "gamma":
+            tk.Label(parent, text="Shape (k):", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=0, column=2, sticky='w', padx=10, pady=5)
+            self.shape_var = tk.StringVar(value="2")
+            tk.Entry(parent, textvariable=self.shape_var, width=15, font=('Arial', 10)).grid(row=0, column=3, padx=10, pady=5, sticky='w')
+            
+            tk.Label(parent, text="Scale (θ):", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=1, column=0, sticky='w', padx=10, pady=5)
+            self.scale_var = tk.StringVar(value="2")
+            tk.Entry(parent, textvariable=self.scale_var, width=15, font=('Arial', 10)).grid(row=1, column=1, padx=10, pady=5, sticky='w')
+        
+        elif method == "normal":
+            tk.Label(parent, text="Media (μ):", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=0, column=2, sticky='w', padx=10, pady=5)
+            self.mean_var = tk.StringVar(value="0")
+            tk.Entry(parent, textvariable=self.mean_var, width=15, font=('Arial', 10)).grid(row=0, column=3, padx=10, pady=5, sticky='w')
+            
+            tk.Label(parent, text="Desv. Estándar (σ):", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=1, column=0, sticky='w', padx=10, pady=5)
+            self.std_var = tk.StringVar(value="1")
+            tk.Entry(parent, textvariable=self.std_var, width=15, font=('Arial', 10)).grid(row=1, column=1, padx=10, pady=5, sticky='w')
+        
+        elif method == "weibull":
+            tk.Label(parent, text="Shape (k):", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=0, column=2, sticky='w', padx=10, pady=5)
+            self.shape_var = tk.StringVar(value="1.5")
+            tk.Entry(parent, textvariable=self.shape_var, width=15, font=('Arial', 10)).grid(row=0, column=3, padx=10, pady=5, sticky='w')
+            
+            tk.Label(parent, text="Scale (λ):", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=1, column=0, sticky='w', padx=10, pady=5)
+            self.scale_var = tk.StringVar(value="1")
+            tk.Entry(parent, textvariable=self.scale_var, width=15, font=('Arial', 10)).grid(row=1, column=1, padx=10, pady=5, sticky='w')
+        
+        tk.Label(parent, text="Nivel de Confianza:", bg='#1a1a2e', fg='white', font=('Arial', 10)).grid(row=2, column=0, sticky='w', padx=10, pady=5)
+        self.alpha_var = tk.StringVar(value="0.95")
+        tk.Entry(parent, textvariable=self.alpha_var, width=15, font=('Arial', 10)).grid(row=2, column=1, padx=10, pady=5, sticky='w')
+    
+    def create_results_table(self, parent):
+        """Crear tabla de resultados"""
+        table_frame = tk.Frame(parent, bg='#1a1a2e')
+        table_frame.pack(fill='both', expand=True, padx=10, pady=10)
+        
+        columns = ('No.', 'Número', 'Estado')
+        self.tree = ttk.Treeview(table_frame, columns=columns, show='headings', height=15)
+        
+        for col in columns:
+            self.tree.heading(col, text=col)
+            self.tree.column(col, width=100, anchor='center')
+        
+        v_scrollbar = ttk.Scrollbar(table_frame, orient='vertical', command=self.tree.yview)
+        h_scrollbar = ttk.Scrollbar(table_frame, orient='horizontal', command=self.tree.xview)
+        self.tree.configure(yscrollcommand=v_scrollbar.set, xscrollcommand=h_scrollbar.set)
+        
+        self.tree.pack(side='left', fill='both', expand=True)
+        v_scrollbar.pack(side='right', fill='y')
+        h_scrollbar.pack(side='bottom', fill='x')
+        
+        self.stats_text = tk.Text(parent, height=8, bg='#0f0f23', fg='#c7ecee', 
+                                 font=('Consolas', 10), wrap='word')
+        self.stats_text.pack(fill='x', padx=10, pady=5)
+    
+    def generate_numbers(self):
+        """Generar números según el método seleccionado"""
+        try:
+            n = int(self.n_var.get())
+            
+            if n <= 0:
+                raise ValueError("La cantidad debe ser positiva")
+            
+            if self.current_method == "cuadrados_medios":
+                seed = int(self.seed_var.get())
+                numbers = self.generator.cuadrados_medios(seed, n)
+                
+            elif self.current_method == "productos_medios":
+                seed1 = int(self.seed1_var.get())
+                seed2 = int(self.seed2_var.get())
+                numbers = self.generator.productos_medios(seed1, seed2, n)
+                
+            elif self.current_method == "multiplicador_congruencial":
+                seed = int(self.seed_var.get())
+                a = int(self.a_var.get())
+                m = int(self.m_var.get())
+                numbers = self.generator.multiplicador_congruencial(seed, a, m, n)
+            
+            elif self.current_method == "conway":
+                size = int(self.size_var.get())
+                numbers = self.generator.juego_vida_conway(n, size)
+            
+            elif self.current_method == "regla_30":
+                size = int(self.size_var.get())
+                numbers = self.generator.regla_30(n, size)
+            
+            elif self.current_method == "regla_90":
+                size = int(self.size_var.get())
+                numbers = self.generator.regla_90(n, size)
+            
+            elif self.current_method == "uniforme":
+                a = float(self.a_var.get())
+                b = float(self.b_var.get())
+                numbers = self.generator.generador_uniforme(a, b, n)
+            
+            elif self.current_method == "exponencial":
+                lambda_param = float(self.lambda_var.get())
+                numbers = self.generator.generador_exponencial(lambda_param, n)
+            
+            elif self.current_method == "gamma":
+                shape = float(self.shape_var.get())
+                scale = float(self.scale_var.get())
+                numbers = self.generator.generador_gamma(shape, scale, n)
+            
+            elif self.current_method == "normal":
+                mean = float(self.mean_var.get())
+                std = float(self.std_var.get())
+                numbers = self.generator.generador_normal(mean, std, n)
+            
+            elif self.current_method == "weibull":
+                shape = float(self.shape_var.get())
+                scale = float(self.scale_var.get())
+                numbers = self.generator.generador_weibull(shape, scale, n)
+            
+            self.current_numbers = numbers
+            self.update_results_table(numbers)
+            self.update_statistics()
+            
+        except Exception as e:
+            messagebox.showerror("Error", f"Error al generar números: {str(e)}")
+    
+    def update_results_table(self, numbers):
+        """Actualizar tabla de resultados"""
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        
+        for i, num in enumerate(numbers):
+            status = "Generado"
+            self.tree.insert('', 'end', values=(i+1, f"{num:.6f}", status))
+    
+    def update_statistics(self):
+        """Actualizar estadísticas básicas"""
+        if not self.current_numbers:
+            return
+        
+        numbers = self.current_numbers
+        stats_text = f"Estadísticas Generales:\n"
+        stats_text += f"Cantidad de números: {len(numbers)}\n"
+        stats_text += f"Media calculada: {np.mean(numbers):.6f}\n"
+        stats_text += f"Límite inferior: {np.min(numbers):.6f}\n"
+        stats_text += f"Límite superior: {np.max(numbers):.6f}\n"
+        stats_text += f"Varianza: {np.var(numbers, ddof=1):.6f}\n"
+        stats_text += f"Desviación estándar: {np.std(numbers, ddof=1):.6f}\n"
+        stats_text += f"Nivel de confianza: {self.alpha_var.get()}\n"
+        
+        self.stats_text.delete(1.0, tk.END)
+        self.stats_text.insert(1.0, stats_text)
+    
+    def test_medias(self):
+        """Realizar prueba de medias"""
+        if not self.current_numbers:
+            messagebox.showwarning("Advertencia", "Primero debe generar números")
+            return
+        
+        try:
+            alpha = 1 - float(self.alpha_var.get())
+            passed, z_calc, z_critical, info = StatisticalTests.prueba_medias(self.current_numbers, alpha)
+            
+            result = f"\n=== PRUEBA DE MEDIAS ===\n"
+            result += f"Z calculado: {z_calc:.6f}\n"
+            result += f"Z crítico: ±{z_critical:.6f}\n"
+            result += f"Resultado: {'ACEPTA H0' if passed else 'RECHAZA H0'}\n"
+            result += f"{info}\n"
+            result += f"CONCLUSIÓN: Los números {'PASAN' if passed else 'NO PASAN'} la prueba de medias\n"
+            
+            self.stats_text.insert(tk.END, result)
+            
+        except Exception as e:
+            messagebox.showerror("Error", f"Error en prueba de medias: {str(e)}")
+    
+    def test_varianza(self):
+        """Realizar prueba de varianza"""
+        if not self.current_numbers:
+            messagebox.showwarning("Advertencia", "Primero debe generar números")
+            return
+        
+        try:
+            alpha = 1 - float(self.alpha_var.get())
+            passed, chi2_calc, (chi2_lower, chi2_upper), info = StatisticalTests.prueba_varianza(self.current_numbers, alpha)
+            
+            result = f"\n=== PRUEBA DE VARIANZA ===\n"
+            result += f"Chi² calculado: {chi2_calc:.6f}\n"
+            result += f"Chi² inferior: {chi2_lower:.6f}\n"
+            result += f"Chi² superior: {chi2_upper:.6f}\n"
+            result += f"Resultado: {'ACEPTA H0' if passed else 'RECHAZA H0'}\n"
+            result += f"{info}\n"
+            result += f"CONCLUSIÓN: Los números {'PASAN' if passed else 'NO PASAN'} la prueba de varianza\n"
+            
+            self.stats_text.insert(tk.END, result)
+            
+        except Exception as e:
+            messagebox.showerror("Error", f"Error en prueba de varianza: {str(e)}")
+    
+    def test_uniformidad(self):
+        """Realizar prueba de uniformidad"""
+        if not self.current_numbers:
+            messagebox.showwarning("Advertencia", "Primero debe generar números")
+            return
+        
+        try:
+            alpha = 1 - float(self.alpha_var.get())
+            k = min(10, len(self.current_numbers) // 2)
+            passed, chi2_calc, chi2_critical, freq = StatisticalTests.prueba_uniformidad(self.current_numbers, k, alpha)
+            
+            result = f"\n=== PRUEBA DE UNIFORMIDAD ===\n"
+            result += f"Chi² calculado: {chi2_calc:.6f}\n"
+            result += f"Chi² crítico: {chi2_critical:.6f}\n"
+            result += f"Intervalos (k): {k}\n"
+            result += f"Resultado: {'ACEPTA H0' if passed else 'RECHAZA H0'}\n"
+            result += f"CONCLUSIÓN: Los números {'PASAN' if passed else 'NO PASAN'} la prueba de uniformidad\n"
+            
+            self.stats_text.insert(tk.END, result)
+            
+        except Exception as e:
+            messagebox.showerror("Error", f"Error en prueba de uniformidad: {str(e)}")
+    
+    def show_histogram(self):
+        """Mostrar histograma en ventana separada"""
+        if not self.current_numbers:
+            messagebox.showwarning("Advertencia", "Primero debe generar números")
+            return
+        
+        hist_window = tk.Toplevel(self.root)
+        hist_window.title("Histograma")
+        hist_window.geometry("800x600")
+        hist_window.configure(bg='#1a1a2e')
+        
+        fig, ax = plt.subplots(figsize=(10, 6))
+        fig.patch.set_facecolor('#1a1a2e')
+        
+        ax.hist(self.current_numbers, bins=20, alpha=0.7, color='#6c5ce7', edgecolor='white')
+        ax.set_title('Histograma de Números Generados', color='white', fontsize=14)
+        ax.set_xlabel('Valor', color='white')
+        ax.set_ylabel('Frecuencia', color='white')
+        ax.tick_params(colors='white')
+        ax.set_facecolor('#2c2c54')
+        ax.grid(True, alpha=0.3, color='white')
+        
+        canvas = FigureCanvasTkAgg(fig, hist_window)
+        canvas.get_tk_widget().pack(fill='both', expand=True, padx=10, pady=10)
+        canvas.draw()
+    
+    def create_kolmogorov_screen(self):
+        """Crear pantalla para prueba de Kolmogorov-Smirnov"""
+        for widget in self.root.winfo_children():
+            widget.destroy()
+        
+        title_label = tk.Label(self.root,
+                              text="PRUEBA KOLMOGOROV-SMIRNOV (K*ERLAND)",
+                              font=('Arial', 18, 'bold'),
+                              bg='#1a1a2e',
+                              fg='#ff6b9d')
+        title_label.pack(pady=20)
+        
+        main_frame = tk.Frame(self.root, bg='#1a1a2e')
+        main_frame.pack(fill='both', expand=True, padx=20, pady=10)
+        
+        info_label = tk.Label(main_frame,
+                             text="Esta prueba compara la distribución de números generados\ncon una distribución uniforme teórica.",
+                             font=('Arial', 11),
+                             bg='#1a1a2e',
+                             fg='#c7ecee',
+                             justify='center')
+        info_label.pack(pady=20)
+        
+        button_frame = tk.Frame(main_frame, bg='#1a1a2e')
+        button_frame.pack(pady=20)
+        
+        run_btn = tk.Button(button_frame,
+                           text="Ejecutar Prueba K-S",
+                           font=('Arial', 12, 'bold'),
+                           bg='#6c5ce7',
+                           fg='white',
+                           width=20,
+                           height=2,
+                           border=0,
+                           cursor='hand2',
+                           command=self.run_ks_test)
+        run_btn.pack(side='left', padx=10)
+        
+        back_btn = tk.Button(button_frame,
+                            text="Atrás",
+                            font=('Arial', 12, 'bold'),
+                            bg='#6c5ce7',
+                            fg='white',
+                            width=20,
+                            height=2,
+                            border=0,
+                            cursor='hand2',
+                            command=self.create_main_screen)
+        back_btn.pack(side='left', padx=10)
+        
+        self.ks_result_text = tk.Text(main_frame, height=20, bg='#0f0f23', fg='#c7ecee',
+                                     font=('Consolas', 11), wrap='word')
+        self.ks_result_text.pack(fill='both', expand=True, padx=20, pady=20)
+    
+    def run_ks_test(self):
+        """Ejecutar prueba de Kolmogorov-Smirnov"""
+        if not self.current_numbers:
+            messagebox.showwarning("Advertencia", "Primero debe generar números en algún método")
+            return
+        
+        try:
+            passed, ks_stat, p_value, info = StatisticalTests.prueba_kolmogorov_smirnov(self.current_numbers)
+            
+            result = "=" * 50 + "\n"
+            result += "PRUEBA DE KOLMOGOROV-SMIRNOV (K*ERLAND)\n"
+            result += "=" * 50 + "\n\n"
+            result += f"Cantidad de números analizados: {len(self.current_numbers)}\n"
+            result += f"Estadístico K-S: {ks_stat:.6f}\n"
+            result += f"P-valor: {p_value:.6f}\n"
+            result += f"Nivel de significancia: 0.05\n\n"
+            result += f"Resultado: {'SE ACEPTA H0' if passed else 'SE RECHAZA H0'}\n\n"
+            result += "Interpretación:\n"
+            if passed:
+                result += "✓ Los datos siguen una distribución uniforme.\n"
+                result += "✓ El generador produce números pseudoaleatorios aceptables.\n"
+            else:
+                result += "✗ Los datos NO siguen una distribución uniforme.\n"
+                result += "✗ El generador puede no ser adecuado para aplicaciones críticas.\n"
+            
+            self.ks_result_text.delete(1.0, tk.END)
+            self.ks_result_text.insert(1.0, result)
+            
+        except Exception as e:
+            messagebox.showerror("Error", f"Error en prueba K-S: {str(e)}")
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = PRNGApp(root)
+    root.mainloop()
