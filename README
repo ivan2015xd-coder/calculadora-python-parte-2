@@ -1,0 +1,1318 @@
+# SISTEMA DE GENERACIÓN DE NÚMEROS PSEUDOALEATORIOS
+
+## INTRODUCCIÓN
+
+Este proyecto implementa un sistema completo para la generación y análisis de números pseudoaleatorios mediante diversos algoritmos clásicos y modernos. El sistema ha sido desarrollado en Python 3.10+ utilizando programación orientada a objetos y cuenta con una interfaz gráfica de usuario (GUI) desarrollada con Tkinter que facilita la interacción con los diferentes métodos de generación y las pruebas estadísticas de validación.
+
+Los números pseudoaleatorios son fundamentales en múltiples áreas de la ciencia computacional, incluyendo simulaciones, criptografía, análisis estadístico y modelado de sistemas complejos. A diferencia de los números verdaderamente aleatorios, los números pseudoaleatorios son generados mediante algoritmos determinísticos que producen secuencias aparentemente aleatorias pero reproducibles dado un estado inicial (semilla).
+
+Este sistema permite no solo generar secuencias de números pseudoaleatorios mediante diferentes algoritmos, sino también validar su calidad mediante pruebas estadísticas rigurosas, visualizar los resultados y exportar los datos para análisis posteriores.
+
+---
+
+## OBJETIVOS DEL SISTEMA
+
+### Objetivo General
+
+Desarrollar una herramienta integral que permita generar números pseudoaleatorios mediante diversos algoritmos, validar su calidad estadística y proporcionar una interfaz intuitiva para su uso en aplicaciones académicas y profesionales.
+
+### Objetivos Específicos
+
+1. Implementar algoritmos clásicos de generación de números pseudoaleatorios (Cuadrados Medios, Productos Medios, Multiplicador Congruencial)
+2. Implementar algoritmos basados en autómatas celulares (Regla 30, Regla 90, Juego de la Vida de Conway)
+3. Implementar generadores de distribuciones probabilísticas continuas (Uniforme, Normal, Exponencial, Gamma, Weibull)
+4. Desarrollar pruebas estadísticas para validar la calidad de los números generados
+5. Crear una interfaz gráfica amigable para la interacción con el sistema
+6. Proporcionar herramientas de visualización y exportación de datos
+
+---
+
+## ESTRUCTURA DEL CÓDIGO
+
+El sistema está organizado en tres clases principales que encapsulan la funcionalidad del programa:
+
+### Clase PseudorandomGenerator
+
+Esta clase es el núcleo del sistema y contiene la implementación de todos los algoritmos de generación de números pseudoaleatorios. Cada método de generación está implementado como una función independiente que recibe los parámetros necesarios y retorna una lista de números normalizados entre 0 y 1.
+
+**Atributos principales:**
+- numbers: Lista que almacena los números generados
+- seed: Valor o valores de semilla utilizados
+
+**Métodos implementados:**
+
+1. **cuadrados_medios(seed, n)**: Implementa el método de cuadrados medios propuesto por Von Neumann en 1946. Este método toma una semilla de d dígitos, la eleva al cuadrado, y extrae los d dígitos centrales del resultado. Este proceso se repite n veces. El método requiere que la semilla tenga un número par de dígitos para garantizar la extracción simétrica de los dígitos medios.
+
+2. **productos_medios(seed1, seed2, n)**: Variante del método anterior que utiliza dos semillas. En lugar de elevar al cuadrado un único valor, multiplica dos semillas alternadas y extrae los dígitos medios del producto. Este método tiende a tener ciclos más largos que el método de cuadrados medios puro.
+
+3. **multiplicador_congruencial(seed, a, m, n)**: Implementa un generador congruencial lineal multiplicativo mediante la fórmula X(n+1) = (a × X(n)) mod m. Este es uno de los métodos más eficientes y ampliamente utilizados. La calidad del generador depende críticamente de la elección de los parámetros a (multiplicador) y m (módulo).
+
+4. **juego_vida_conway(n, size)**: Genera números basándose en el famoso autómata celular bidimensional de John Conway. El tablero se inicializa con un patrón aleatorio de células vivas y muertas. En cada iteración, se aplican las reglas del Juego de la Vida y se genera un número pseudoaleatorio basado en la proporción de células vivas. Este método produce secuencias altamente complejas y aparentemente caóticas.
+
+5. **regla_30(n, size)**: Implementa un autómata celular unidimensional utilizando la Regla 30 de Stephen Wolfram. Esta regla es conocida por generar patrones caóticos a partir de condiciones iniciales simples. El autómata se inicializa con una única célula activa en el centro, y en cada paso se aplica la regla 30 para actualizar el estado de todas las células.
+
+6. **regla_90(n, size)**: Similar al anterior pero utiliza la Regla 90, que genera patrones fractales con estructura de triángulo de Sierpinski. Aunque esta regla produce patrones más regulares que la Regla 30, los números generados exhiben propiedades estadísticas interesantes.
+
+7. **generador_uniforme(a, b, n)**: Genera números siguiendo una distribución uniforme continua en el intervalo [a, b]. Utiliza el generador interno de NumPy basado en el algoritmo Mersenne Twister, considerado uno de los mejores generadores pseudoaleatorios disponibles.
+
+8. **generador_exponencial(lambda_param, n)**: Genera números siguiendo una distribución exponencial con parámetro lambda. Esta distribución modela el tiempo entre eventos en un proceso de Poisson y es fundamental en teoría de colas y análisis de confiabilidad.
+
+9. **generador_gamma(shape, scale, n)**: Implementa la distribución gamma, una generalización de la distribución exponencial. Es ampliamente utilizada en estadística bayesiana y modelado de procesos estocásticos.
+
+10. **generador_normal(mean, std, n)**: Genera números siguiendo una distribución normal (gaussiana) con media y desviación estándar especificadas. La distribución normal es la más importante en estadística debido al teorema del límite central.
+
+11. **generador_weibull(shape, scale, n)**: Implementa la distribución de Weibull, utilizada extensivamente en análisis de supervivencia, confiabilidad de sistemas y modelado de tiempos de falla.
+
+### Clase StatisticalTests
+
+Esta clase encapsula las pruebas estadísticas necesarias para validar la calidad de los números pseudoaleatorios generados. Todas las pruebas se implementan como métodos estáticos que reciben la secuencia de números y retornan los resultados de la prueba.
+
+**Métodos implementados:**
+
+1. **prueba_medias(numbers, alpha)**: Prueba de hipótesis para verificar si la media de la secuencia generada es estadísticamente igual a 0.5 (valor esperado para una distribución uniforme en [0,1]). Utiliza el estadístico Z basado en la distribución normal estándar. La hipótesis nula H0 establece que la media poblacional es 0.5. Se calcula el estadístico Z como:
+
+   Z = (media_muestral - 0.5) / error_estándar
+   
+   donde el error estándar para una distribución uniforme es 1/sqrt(12n). Si |Z| < Z(alpha/2), se acepta H0.
+
+2. **prueba_varianza(numbers, alpha)**: Verifica si la varianza muestral es consistente con la varianza teórica de una distribución uniforme (1/12). Utiliza la distribución Chi-cuadrado con n-1 grados de libertad. El estadístico se calcula como:
+
+   Chi² = (n-1) × varianza_muestral / (1/12)
+   
+   Se acepta H0 si el estadístico cae dentro del intervalo [Chi²(alpha/2), Chi²(1-alpha/2)].
+
+3. **prueba_uniformidad(numbers, k, alpha)**: Prueba Chi-cuadrado de bondad de ajuste que divide el intervalo [0,1] en k subintervalos y compara las frecuencias observadas con las frecuencias esperadas (n/k para cada intervalo). El estadístico Chi-cuadrado se calcula como:
+
+   Chi² = Σ((Oi - Ei)² / Ei)
+   
+   donde Oi es la frecuencia observada y Ei la frecuencia esperada en cada intervalo. Se acepta H0 si Chi² < Chi²crítico con k-1 grados de libertad.
+
+4. **prueba_kolmogorov_smirnov(numbers)**: Prueba no paramétrica que compara la función de distribución acumulada empírica con la función de distribución uniforme teórica. Calcula la máxima diferencia absoluta entre ambas funciones:
+
+   D = max|F(x) - F0(x)|
+   
+   donde F(x) es la función empírica y F0(x) es la función teórica. Retorna el estadístico D y el p-valor asociado. Un p-valor mayor a 0.05 indica que no hay evidencia significativa para rechazar la uniformidad.
+
+### Clase PRNGApp
+
+Esta clase implementa la interfaz gráfica de usuario utilizando Tkinter. Gestiona la creación de ventanas, widgets, eventos y la interacción entre la interfaz y las clases de generación y pruebas.
+
+**Componentes principales:**
+
+1. **create_main_screen()**: Genera la pantalla principal del sistema que muestra un menú con los 12 algoritmos disponibles. Utiliza un Canvas con scrollbar para permitir la navegación cuando hay muchas opciones. Cada algoritmo se presenta como un botón con un diseño consistente que incluye numeración y nombre descriptivo.
+
+2. **create_method_screen(method)**: Crea dinámicamente la interfaz específica para cada método de generación. Esta pantalla incluye:
+   - Título descriptivo del método seleccionado
+   - Frame de parámetros con campos de entrada personalizados según el método
+   - Botones de acción (Generar, Pruebas estadísticas, Histograma, Regresar)
+   - Tabla de resultados implementada con Treeview
+   - Panel de texto para estadísticas y mensajes
+
+3. **create_parameter_fields(parent, method)**: Genera dinámicamente los campos de entrada necesarios para cada algoritmo. Utiliza un sistema de grid layout para organizar las etiquetas y campos de entrada. Los parámetros varían según el método seleccionado.
+
+4. **create_results_table(parent)**: Implementa una tabla con scrollbars vertical y horizontal utilizando ttk.Treeview. La tabla tiene tres columnas: número secuencial, valor generado con 6 decimales, y estado. Incluye también un widget Text para mostrar estadísticas calculadas automáticamente.
+
+5. **generate_numbers()**: Método principal que coordina la generación de números. Valida los parámetros de entrada, llama al método apropiado de la clase PseudorandomGenerator, captura posibles excepciones, actualiza la tabla de resultados y calcula estadísticas básicas. Implementa manejo de errores robusto con mensajes informativos al usuario.
+
+6. **update_results_table(numbers)**: Actualiza la tabla visual con los números generados. Limpia los contenidos previos, formatea cada número a 6 decimales y lo inserta en la tabla con su número secuencial correspondiente.
+
+7. **update_statistics()**: Calcula y muestra estadísticas descriptivas básicas incluyendo: cantidad de números, media, valor mínimo, valor máximo, varianza muestral, desviación estándar y nivel de confianza configurado. Estos valores se actualizan automáticamente después de cada generación.
+
+8. **test_medias(), test_varianza(), test_uniformidad()**: Métodos que ejecutan las pruebas estadísticas correspondientes. Cada uno valida que existan números generados, extrae los parámetros configurados, invoca el método de prueba apropiado de StatisticalTests, formatea los resultados de manera legible y los muestra en el panel de estadísticas con conclusiones claras sobre si se acepta o rechaza la hipótesis nula.
+
+9. **show_histogram()**: Crea una ventana emergente (Toplevel) con un histograma de los números generados utilizando Matplotlib. El gráfico se integra en la ventana de Tkinter mediante FigureCanvasTkAgg. El histograma utiliza 20 bins por defecto y se presenta con un tema de colores consistente con el resto de la interfaz.
+
+10. **create_kolmogorov_screen()**: Crea una pantalla dedicada específicamente para la prueba de Kolmogorov-Smirnov, dado que es una de las pruebas más importantes para validar generadores pseudoaleatorios. Incluye información explicativa sobre la prueba y un botón para ejecutarla.
+
+---
+
+## ALGORITMOS IMPLEMENTADOS: DESCRIPCIÓN DETALLADA
+
+### 1. Método de Cuadrados Medios
+
+**Fundamento teórico:**
+Desarrollado por John von Neumann en 1946, este fue uno de los primeros métodos computacionales para generar números pseudoaleatorios. El algoritmo se basa en operaciones aritméticas simples que pueden ejecutarse eficientemente.
+
+**Funcionamiento:**
+1. Se parte de una semilla X0 con d dígitos (d debe ser par)
+2. Se calcula Y = X0²
+3. Se extraen los d dígitos centrales de Y para obtener X1
+4. Se repite el proceso con X1 para obtener X2, y así sucesivamente
+5. Cada Xi se normaliza dividiéndolo entre 10^d para obtener un número en [0,1]
+
+**Características:**
+- Simplicidad de implementación
+- Periodo relativamente corto
+- Puede caer en ciclos cortos o degenerarse a cero
+- No recomendado para aplicaciones que requieren alta calidad estadística
+- Útil para propósitos educativos y demostrativos
+
+**Parámetros:**
+- seed: Semilla inicial (debe tener número par de dígitos)
+- n: Cantidad de números a generar
+
+**Ejemplo de uso:**
+Semilla = 5115, n = 100
+El número se eleva al cuadrado: 5115² = 26163225
+Se extraen los 4 dígitos centrales: 1632
+Se normaliza: 1632/10000 = 0.1632
+
+### 2. Método de Productos Medios
+
+**Fundamento teórico:**
+Variante del método de cuadrados medios que busca mejorar el periodo y reducir la probabilidad de degeneración. Fue propuesto como una mejora al método original de von Neumann.
+
+**Funcionamiento:**
+1. Se utilizan dos semillas iniciales X0 y X1
+2. Se calcula el producto Y = X0 × X1
+3. Se extraen los d dígitos centrales de Y para obtener X2
+4. Se actualiza: X0 = X1, X1 = X2
+5. Se repite el proceso
+
+**Características:**
+- Periodo generalmente más largo que cuadrados medios
+- Menor probabilidad de degeneración
+- Requiere dos semillas iniciales
+- La calidad depende de la selección de las semillas
+
+**Parámetros:**
+- seed1: Primera semilla
+- seed2: Segunda semilla
+- n: Cantidad de números a generar
+
+### 3. Método del Multiplicador Congruencial
+
+**Fundamento teórico:**
+Basado en aritmética modular, este método fue introducido por D.H. Lehmer en 1949. Es la base de muchos generadores modernos debido a su eficiencia y buenos resultados estadísticos cuando los parámetros se eligen correctamente.
+
+**Funcionamiento:**
+1. Fórmula recursiva: X(n+1) = (a × X(n)) mod m
+2. X0 es la semilla inicial
+3. El número pseudoaleatorio es R = X(n+1) / m
+
+**Características:**
+- Muy eficiente computacionalmente
+- Periodo máximo posible de m-1
+- La calidad depende críticamente de los parámetros a y m
+- Ampliamente utilizado en bibliotecas estándar
+
+**Selección de parámetros:**
+- m debe ser grande (típicamente potencia de 2)
+- a debe ser un multiplicador primitivo respecto a m
+- gcd(a, m) = 1 (máximo común divisor debe ser 1)
+- X0 debe ser coprimo con m
+
+**Parámetros:**
+- seed: Semilla inicial X0
+- a: Multiplicador
+- m: Módulo
+- n: Cantidad de números a generar
+
+### 4. Juego de la Vida - Conway
+
+**Fundamento teórico:**
+Autómata celular bidimensional creado por John Conway en 1970. Es un sistema dinámico discreto donde cada célula puede estar viva o muerta, y evoluciona según reglas simples basadas en el número de vecinos vivos.
+
+**Reglas de evolución:**
+1. Una célula viva con 2 o 3 vecinos vivos sobrevive
+2. Una célula muerta con exactamente 3 vecinos vivos nace
+3. En cualquier otro caso, la célula muere o permanece muerta
+
+**Funcionamiento para generación de números:**
+1. Se inicializa un tablero de tamaño size × size con células aleatorias
+2. En cada iteración se aplican las reglas de Conway
+3. Se cuenta el número de células vivas
+4. El número pseudoaleatorio es: células_vivas / total_células
+
+**Características:**
+- Comportamiento caótico complejo
+- Patrones emergentes impredecibles
+- Buenas propiedades estadísticas
+- Computacionalmente más costoso que métodos aritméticos
+
+**Parámetros:**
+- n: Cantidad de números a generar
+- size: Dimensión del tablero (size × size)
+
+### 5. Regla 30
+
+**Fundamento teórico:**
+Autómata celular unidimensional propuesto por Stephen Wolfram en 1983. La "Regla 30" se refiere a la representación binaria de las reglas de transición (30 = 00011110 en binario).
+
+**Funcionamiento:**
+1. Estado inicial: arreglo de células con una célula central activa
+2. Para cada célula, se examina su estado y el de sus dos vecinos
+3. Se aplica la regla de transición según la tabla:
+   - 111 → 0, 110 → 0, 101 → 0, 100 → 1
+   - 011 → 1, 010 → 1, 001 → 1, 000 → 0
+4. El nuevo estado se convierte en número pseudoaleatorio
+
+**Características:**
+- Genera patrones altamente caóticos
+- Usado por Wolfram en Mathematica como generador interno
+- Buenas propiedades criptográficas
+- Pasa rigurosas pruebas estadísticas de aleatoriedad
+
+**Parámetros:**
+- n: Cantidad de números a generar
+- size: Número de células en el arreglo
+
+### 6. Regla 90
+
+**Fundamento teórico:**
+Otra regla de autómata celular unidimensional (90 = 01011010 en binario) que genera el patrón fractal conocido como triángulo de Sierpinski.
+
+**Funcionamiento:**
+Similar a la Regla 30, pero con diferentes reglas de transición:
+- 111 → 0, 110 → 1, 101 → 0, 100 → 1
+- 011 → 1, 010 → 0, 001 → 1, 000 → 0
+
+**Características:**
+- Genera patrones fractales determinísticos
+- Estructura más regular que la Regla 30
+- Propiedades matemáticas bien estudiadas
+- Útil para comparar con generadores caóticos
+
+**Parámetros:**
+- n: Cantidad de números a generar
+- size: Número de células
+
+### 7. Generador de Distribución Uniforme
+
+**Fundamento teórico:**
+Distribución de probabilidad continua donde todos los valores en un intervalo [a,b] tienen la misma probabilidad de ocurrir.
+
+**Función de densidad:**
+f(x) = 1/(b-a) para a ≤ x ≤ b
+
+**Propiedades:**
+- Media: (a+b)/2
+- Varianza: (b-a)²/12
+- Función de distribución acumulada lineal
+
+**Características:**
+- Base para generar otras distribuciones mediante transformaciones
+- Implementado con algoritmo Mersenne Twister de NumPy
+- Periodo de 2^19937 - 1
+- Pasa todas las pruebas estadísticas conocidas
+
+**Parámetros:**
+- a: Límite inferior del intervalo
+- b: Límite superior del intervalo
+- n: Cantidad de números a generar
+
+### 8. Generador de Distribución Exponencial
+
+**Fundamento teórico:**
+Modela el tiempo entre eventos en un proceso de Poisson. Es fundamental en teoría de colas, análisis de confiabilidad y fenómenos de espera.
+
+**Función de densidad:**
+f(x) = λe^(-λx) para x ≥ 0
+
+**Propiedades:**
+- Media: 1/λ
+- Varianza: 1/λ²
+- Propiedad de falta de memoria: P(X>s+t | X>s) = P(X>t)
+
+**Aplicaciones:**
+- Tiempo entre llegadas de clientes
+- Tiempo de vida de componentes electrónicos
+- Intervalos entre eventos radioactivos
+
+**Parámetros:**
+- lambda_param: Tasa de ocurrencia (λ)
+- n: Cantidad de números a generar
+
+### 9. Generador de Distribución Gamma
+
+**Fundamento teórico:**
+Generalización de la distribución exponencial. Surge naturalmente en problemas de teoría de la información y estadística bayesiana.
+
+**Función de densidad:**
+f(x) = (1/(Γ(k)θ^k)) × x^(k-1) × e^(-x/θ) para x > 0
+
+**Propiedades:**
+- Media: kθ
+- Varianza: kθ²
+- Casos especiales: Exponencial (k=1), Chi-cuadrado (θ=2, k=n/2)
+
+**Parámetros:**
+- shape (k): Parámetro de forma
+- scale (θ): Parámetro de escala
+- n: Cantidad de números a generar
+
+### 10. Generador de Distribución Normal
+
+**Fundamento teórico:**
+También conocida como distribución gaussiana o campana de Gauss. Es la distribución más importante en estadística debido al teorema del límite central.
+
+**Función de densidad:**
+f(x) = (1/(σ√(2π))) × e^(-(x-μ)²/(2σ²))
+
+**Propiedades:**
+- Simétrica respecto a la media
+- 68% de los datos dentro de μ ± σ
+- 95% de los datos dentro de μ ± 2σ
+- 99.7% de los datos dentro de μ ± 3σ
+
+**Aplicaciones:**
+- Errores de medición
+- Variables naturales (altura, peso)
+- Procesos con múltiples fuentes de variación aleatoria
+
+**Parámetros:**
+- mean (μ): Media de la distribución
+- std (σ): Desviación estándar
+- n: Cantidad de números a generar
+
+### 11. Generador de Distribución Weibull
+
+**Fundamento teórico:**
+Distribución utilizada extensivamente en análisis de confiabilidad, ingeniería y análisis de supervivencia. Puede modelar distribuciones con tasas de falla crecientes, decrecientes o constantes.
+
+**Función de densidad:**
+f(x) = (k/λ) × (x/λ)^(k-1) × e^(-(x/λ)^k) para x ≥ 0
+
+**Propiedades:**
+- Casos especiales: Exponencial (k=1), Rayleigh (k=2)
+- Tasa de falla: h(x) = (k/λ) × (x/λ)^(k-1)
+- Si k<1: tasa de falla decreciente
+- Si k=1: tasa de falla constante
+- Si k>1: tasa de falla creciente
+
+**Aplicaciones:**
+- Análisis de tiempo de vida de componentes
+- Modelado de velocidad del viento
+- Análisis de supervivencia en medicina
+
+**Parámetros:**
+- shape (k): Parámetro de forma
+- scale (λ): Parámetro de escala
+- n: Cantidad de números a generar
+
+---
+
+## PRUEBAS ESTADÍSTICAS: FUNDAMENTACIÓN TEÓRICA
+
+### Importancia de las Pruebas Estadísticas
+
+Los números generados por algoritmos pseudoaleatorios deben satisfacer propiedades estadísticas específicas para ser considerados de alta calidad. Las pruebas estadísticas evalúan si una secuencia generada exhibe las características esperadas de una secuencia verdaderamente aleatoria.
+
+### 1. Prueba de Medias
+
+**Objetivo:**
+Verificar si la media de los números generados es estadísticamente igual al valor esperado teórico.
+
+**Hipótesis:**
+- H0: μ = 0.5 (la media poblacional es 0.5)
+- H1: μ ≠ 0.5 (la media poblacional difiere de 0.5)
+
+**Estadístico de prueba:**
+Z = (X̄ - 0.5) / (1/√(12n))
+
+donde X̄ es la media muestral y n es el tamaño de la muestra.
+
+**Criterio de decisión:**
+Se rechaza H0 si |Z| > Z(α/2), donde Z(α/2) es el valor crítico de la distribución normal estándar para un nivel de significancia α.
+
+**Interpretación:**
+- Si se acepta H0: Los números tienen una media consistente con la uniformidad
+- Si se rechaza H0: Los números presentan sesgo hacia valores altos o bajos
+
+### 2. Prueba de Varianza
+
+**Objetivo:**
+Evaluar si la varianza muestral es consistente con la varianza teórica de una distribución uniforme.
+
+**Hipótesis:**
+- H0: σ² = 1/12 (la varianza poblacional es 1/12)
+- H1: σ² ≠ 1/12 (la varianza poblacional difiere de 1/12)
+
+**Estadístico de prueba:**
+χ² = (n-1) × s² / (1/12)
+
+donde s² es la varianza muestral.
+
+**Criterio de decisión:**
+Se rechaza H0 si χ² < χ²(α/2, n-1) o χ² > χ²(1-α/2, n-1)
+
+**Interpretación:**
+- Varianza baja: Números agrupados, poca dispersión
+- Varianza alta: Números muy dispersos, posible no uniformidad
+- Varianza correcta: Dispersión consistente con uniformidad
+
+### 3. Prueba de Uniformidad (Chi-cuadrado)
+
+**Objetivo:**
+Determinar si los números se distribuyen uniformemente a lo largo del intervalo [0,1].
+
+**Procedimiento:**
+1. Dividir [0,1] en k subintervalos iguales
+2. Contar frecuencias observadas en cada intervalo (Oi)
+3. Calcular frecuencias esperadas (Ei = n/k)
+4. Calcular estadístico Chi-cuadrado
+
+**Estadístico de prueba:**
+χ² = Σ((Oi - Ei)² / Ei) para i=1 hasta k
+
+**Hipótesis:**
+- H0: Los datos siguen una distribución uniforme
+- H1: Los datos no siguen una distribución uniforme
+
+**Criterio de decisión:**
+Se rechaza H0 si χ² > χ²(α, k-1)
+
+**Recomendaciones:**
+- Usar k ≥ 5 intervalos
+- Asegurar que Ei ≥ 5 en cada intervalo
+- k típicamente entre 10 y 20
+
+### 4. Prueba de Kolmogorov-Smirnov
+
+**Objetivo:**
+Comparar la función de distribución acumulada empírica con la función teórica uniforme.
+
+**Ventajas sobre Chi-cuadrado:**
+- No requiere dividir datos en intervalos
+- Más potente para detectar diferencias en las colas
+- No pierde información por agrupamiento
+
+**Procedimiento:**
+1. Ordenar los n números: x(1) ≤ x(2) ≤ ... ≤ x(n)
+2. Calcular función empírica: F(x(i)) = i/n
+3. Calcular función teórica: F0(x(i)) = x(i)
+4. Calcular máxima diferencia absoluta
+
+**Estadístico de prueba:**
+D = max|F(x) - F0(x)|
+
+**Criterio de decisión:**
+Se rechaza H0 si D > D(α,n), o equivalentemente, si p-valor < α
+
+**Interpretación del p-valor:**
+- p > 0.10: Excelente ajuste
+- 0.05 < p ≤ 0.10: Ajuste aceptable
+- 0.01 < p ≤ 0.05: Ajuste marginal
+- p ≤ 0.01: Ajuste pobre, rechazar uniformidad
+
+---
+
+## REQUISITOS DEL SISTEMA
+
+### Hardware Mínimo:
+- Procesador: 1 GHz o superior
+- Memoria RAM: 2 GB mínimo, 4 GB recomendado
+- Espacio en disco: 500 MB para Python y bibliotecas
+- Pantalla: Resolución mínima 1024x768
+
+### Software Requerido:
+
+**Python:**
+- Versión: 3.10 o superior
+- Descarga: https://www.python.org/downloads/
+
+**Bibliotecas Python:**
+```
+numpy >= 1.21.0    (Operaciones numéricas y arrays)
+matplotlib >= 3.4.0 (Visualización y gráficos)
+pandas >= 1.3.0     (Manipulación de datos)
+scipy >= 1.7.0      (Funciones estadísticas avanzadas)
+tkinter             (Interfaz gráfica, incluida en Python)
+```
+
+### Sistemas Operativos Compatibles:
+- Windows 10/11
+- Linux (Ubuntu 20.04+, Debian, Fedora)
+- macOS 10.15+
+
+---
+
+## INSTALACIÓN Y CONFIGURACIÓN
+
+### Paso 1: Verificar Instalación de Python
+
+Abrir terminal o símbolo del sistema y ejecutar:
+```bash
+python --version
+```
+
+Si no está instalado o la versión es menor a 3.10:
+1. Descargar instalador desde www.python.org
+2. Durante instalación, marcar "Add Python to PATH"
+3. Completar instalación y reiniciar terminal
+
+### Paso 2: Crear Entorno Virtual (Recomendado)
+
+```bash
+python -m venv prng_env
+```
+
+Activar entorno virtual:
+- Windows: `prng_env\Scripts\activate`
+- Linux/Mac: `source prng_env/bin/activate`
+
+### Paso 3: Instalar Dependencias
+
+Una vez activado el entorno virtual, instalar las bibliotecas necesarias:
+
+```bash
+pip install numpy matplotlib pandas scipy
+```
+
+Para instalar versiones específicas:
+```bash
+pip install numpy==1.21.0 matplotlib==3.4.0 pandas==1.3.0 scipy==1.7.0
+```
+
+Verificar instalación:
+```bash
+pip list
+```
+
+### Paso 4: Verificar Tkinter
+
+Tkinter generalmente viene con Python, pero para verificar:
+```bash
+python -m tkinter
+```
+
+Debe abrirse una ventana de prueba. Si no funciona:
+- Windows: Reinstalar Python marcando "tcl/tk and IDLE"
+- Linux: `sudo apt-get install python3-tk`
+- Mac: Tkinter viene incluido con Python oficial
+
+### Paso 5: Descargar el Código
+
+Colocar el archivo `calculadora_prng.py` en un directorio de trabajo.
+
+### Paso 6: Ejecutar el Sistema
+
+Desde el directorio donde está el archivo:
+```bash
+python calculadora_prng.py
+```
+
+---
+
+## GUÍA DE USO DETALLADA
+
+### Pantalla Principal
+
+Al iniciar el sistema, se presenta la pantalla principal con el título "CALCULADORA DE NÚMEROS PSEUDOALEATORIOS" y un menú con 12 opciones numeradas:
+
+1. Algoritmo de Cuadrados Medios
+2. Algoritmo de Productos Medios
+3. Algoritmo de Multiplicador Constante
+4. Juego de la Vida - Conway
+5. Regla de 30
+6. Regla de 90
+7. Generador de Números Uniformes
+8. Prueba Kerland - k*ERLAND (Kolmogorov-Smirnov)
+9. Generador de Números Exponenciales
+10. Generador de Números Gamma
+11. Generador de Números Normales
+12. Generador de Números Weibull
+
+Al final aparece un botón "Salir" para cerrar la aplicación.
+
+### Navegación
+
+Cada botón lleva a una pantalla específica del método seleccionado. En cada pantalla se encuentra un botón "Atrás" para regresar al menú principal.
+
+### Uso de un Generador: Ejemplo Completo con Cuadrados Medios
+
+#### Paso 1: Seleccionar el Método
+Hacer clic en "1. Algoritmo de Cuadrados Medios"
+
+#### Paso 2: Configurar Parámetros
+La pantalla muestra el título "MÉTODO DE CUADRADOS MEDIOS" y un frame de parámetros con los siguientes campos:
+
+**Cantidad de números (n):**
+- Campo de entrada con valor predeterminado: 100
+- Especifica cuántos números pseudoaleatorios generar
+- Rango recomendado: 10 a 10000
+- Para pruebas estadísticas válidas: mínimo 30 números
+
+**Semilla inicial:**
+- Campo de entrada con valor predeterminado: 5115
+- Debe tener un número par de dígitos
+- Ejemplos válidos: 12, 1234, 5115, 123456, 12345678
+- La calidad de la secuencia depende de la semilla elegida
+- Evitar semillas con muchos ceros
+
+**Nivel de Confianza:**
+- Campo de entrada con valor predeterminado: 0.95
+- Define el nivel de confianza para las pruebas estadísticas
+- Valores comunes: 0.90 (90%), 0.95 (95%), 0.99 (99%)
+- Un valor de 0.95 significa 95% de confianza o 5% de significancia
+
+#### Paso 3: Generar Números
+Hacer clic en el botón "Generar Números"
+
+El sistema ejecuta los siguientes procesos:
+1. Valida que los parámetros sean correctos
+2. Ejecuta el algoritmo de cuadrados medios
+3. Genera la secuencia de números
+4. Actualiza la tabla de resultados
+5. Calcula y muestra estadísticas básicas
+
+Si hay algún error en los parámetros (por ejemplo, semilla con número impar de dígitos), aparecerá un mensaje de error explicativo.
+
+#### Paso 4: Interpretar la Tabla de Resultados
+
+La tabla muestra tres columnas:
+
+**No.:** Número secuencial (1, 2, 3, ...)
+**Número:** Valor generado con formato de 6 decimales (ej: 0.163225)
+**Estado:** Indica "Generado" para todos los números exitosos
+
+La tabla incluye barras de desplazamiento vertical y horizontal para navegar por todos los resultados cuando hay muchos números.
+
+#### Paso 5: Revisar Estadísticas Básicas
+
+Debajo de la tabla aparece un panel con estadísticas calculadas automáticamente:
+
+```
+Estadísticas Generales:
+Cantidad de números: 100
+Media calculada: 0.502341
+Límite inferior: 0.000123
+Límite superior: 0.998765
+Varianza: 0.084521
+Desviación estándar: 0.290725
+Nivel de confianza: 0.95
+```
+
+**Interpretación:**
+- Media calculada cercana a 0.5 indica buena distribución
+- Límites deben estar cerca de 0 y 1
+- Varianza teórica para uniforme [0,1] es 1/12 ≈ 0.0833
+- Desviación estándar teórica es sqrt(1/12) ≈ 0.2887
+
+#### Paso 6: Ejecutar Pruebas Estadísticas
+
+**Prueba de Medias:**
+Hacer clic en "Prueba de Medias"
+
+Resultado ejemplo:
+```
+=== PRUEBA DE MEDIAS ===
+Z calculado: 0.812345
+Z crítico: ±1.959964
+Resultado: ACEPTA H0
+Media muestral: 0.502341
+CONCLUSIÓN: Los números PASAN la prueba de medias
+```
+
+Interpretación:
+- Z calculado dentro del intervalo [-1.96, 1.96] indica aceptación
+- La media no difiere significativamente de 0.5
+- El generador no presenta sesgo sistemático
+
+**Prueba de Varianza:**
+Hacer clic en "Prueba de Varianza"
+
+Resultado ejemplo:
+```
+=== PRUEBA DE VARIANZA ===
+Chi² calculado: 102.456789
+Chi² inferior: 73.361472
+Chi² superior: 128.422138
+Resultado: ACEPTA H0
+Varianza muestral: 0.084521
+CONCLUSIÓN: Los números PASAN la prueba de varianza
+```
+
+Interpretación:
+- Chi² calculado debe estar entre límites inferior y superior
+- La varianza es consistente con distribución uniforme
+- La dispersión de los números es apropiada
+
+**Prueba de Uniformidad:**
+Hacer clic en "Prueba de Uniformidad"
+
+Resultado ejemplo:
+```
+=== PRUEBA DE UNIFORMIDAD ===
+Chi² calculado: 8.234567
+Chi² crítico: 16.918978
+Intervalos (k): 10
+Resultado: ACEPTA H0
+CONCLUSIÓN: Los números PASAN la prueba de uniformidad
+```
+
+Interpretación:
+- Chi² calculado menor que crítico indica uniformidad
+- Los números se distribuyen equitativamente en los intervalos
+- No hay concentración excesiva en ninguna región
+
+#### Paso 7: Visualizar Histograma
+
+Hacer clic en "Mostrar Histograma"
+
+Se abre una ventana nueva con un histograma que muestra:
+- Eje X: Valores de los números (0 a 1)
+- Eje Y: Frecuencia de ocurrencia
+- 20 barras (bins) representando intervalos
+- Para uniformidad ideal: barras de altura similar
+
+Análisis visual:
+- Barras muy irregulares: posible no uniformidad
+- Barras de altura similar: buena uniformidad
+- Barras vacías o muy altas: zonas de sesgo
+
+#### Paso 8: Exportar Datos (Opcional)
+
+Aunque el botón de exportar no está visible en esta versión, los datos pueden copiarse de la tabla para análisis externo o pueden agregarse funcionalidades de exportación.
+
+### Uso de Otros Generadores
+
+#### Generador de Distribución Normal
+
+**Paso 1:** Seleccionar "11. Generador de Números Normales"
+
+**Paso 2:** Configurar parámetros:
+- Cantidad de números: 500
+- Media (μ): 0
+- Desviación Estándar (σ): 1
+- Nivel de confianza: 0.95
+
+**Paso 3:** Generar y visualizar histograma
+
+**Interpretación:**
+El histograma debe mostrar la característica forma de campana:
+- Simétrica respecto a la media
+- Mayor concentración en el centro
+- Disminución gradual hacia los extremos
+- Aproximadamente 68% de datos entre μ-σ y μ+σ
+
+#### Generador de Distribución Exponencial
+
+**Paso 1:** Seleccionar "9. Generador de Números Exponenciales"
+
+**Paso 2:** Configurar parámetros:
+- Cantidad de números: 300
+- Lambda (λ): 1.5
+- Nivel de confianza: 0.95
+
+**Paso 3:** Generar y analizar
+
+**Interpretación:**
+El histograma debe mostrar:
+- Concentración de valores cerca de cero
+- Decaimiento exponencial hacia valores grandes
+- Asimetría marcada (cola derecha larga)
+- Media aproximada de 1/λ
+
+#### Juego de la Vida - Conway
+
+**Paso 1:** Seleccionar "4. Juego de la Vida - Conway"
+
+**Paso 2:** Configurar parámetros:
+- Cantidad de números: 100
+- Tamaño del tablero: 20 (crea tablero 20x20)
+- Nivel de confianza: 0.95
+
+**Paso 3:** Generar números
+
+**Interpretación:**
+Los números generados reflejan la dinámica caótica del autómata:
+- Valores varían según evolución de células vivas
+- Patrones emergentes complejos
+- Buenas propiedades estadísticas si el tablero es suficientemente grande
+
+---
+
+## INTERPRETACIÓN AVANZADA DE RESULTADOS
+
+### Análisis de Calidad de Generadores
+
+Un generador de números pseudoaleatorios de alta calidad debe satisfacer múltiples criterios:
+
+#### Criterio 1: Uniformidad
+**Evaluación:**
+- Prueba de uniformidad: ACEPTA H0
+- Histograma con barras de altura similar
+- Media cercana a 0.5
+- Chi-cuadrado dentro de límites aceptables
+
+**Implicación:**
+Los números se distribuyen equitativamente en todo el intervalo sin concentraciones o vacíos significativos.
+
+#### Criterio 2: Independencia
+**Evaluación:**
+- Ausencia de patrones en gráfico de secuencia
+- Pruebas de rachas (si se implementan)
+- Correlación serial baja
+
+**Implicación:**
+Cada número no depende de los anteriores, simulando verdadera aleatoriedad.
+
+#### Criterio 3: Varianza Apropiada
+**Evaluación:**
+- Prueba de varianza: ACEPTA H0
+- Varianza cerca de 1/12 para uniforme
+- Desviación estándar cerca de 0.2887
+
+**Implicación:**
+La dispersión de los datos es consistente con la distribución teórica esperada.
+
+#### Criterio 4: Media Centrada
+**Evaluación:**
+- Prueba de medias: ACEPTA H0
+- Media cerca de 0.5
+- Z-estadístico pequeño
+
+**Implicación:**
+No hay sesgo sistemático hacia valores altos o bajos.
+
+### Comparación entre Generadores
+
+**Generadores Clásicos (Cuadrados Medios, Productos Medios):**
+- Ventajas: Simples, educativos, rápidos
+- Desventajas: Periodos cortos, pueden degenerarse
+- Uso recomendado: Educación, demostraciones
+- Calidad: Baja a media
+
+**Generador Congruencial:**
+- Ventajas: Muy eficiente, periodo largo con buenos parámetros
+- Desventajas: Requiere selección cuidadosa de parámetros
+- Uso recomendado: Aplicaciones generales, simulaciones
+- Calidad: Media a alta (depende de parámetros)
+
+**Autómatas Celulares (Conway, Regla 30, Regla 90):**
+- Ventajas: Comportamiento caótico, buenas propiedades estadísticas
+- Desventajas: Computacionalmente más costosos
+- Uso recomendado: Aplicaciones que requieren alta calidad
+- Calidad: Alta
+
+**Generadores de Distribuciones (NumPy/Mersenne Twister):**
+- Ventajas: Calidad profesional, ampliamente probados
+- Desventajas: Requieren biblioteca externa
+- Uso recomendado: Aplicaciones profesionales, investigación
+- Calidad: Muy alta
+
+### Criterios de Rechazo
+
+Un generador debe considerarse inadecuado si:
+
+1. **Falla prueba de medias:**
+   - Indica sesgo sistemático
+   - Números concentrados en región específica
+   - Solución: Ajustar parámetros o cambiar generador
+
+2. **Falla prueba de varianza:**
+   - Números muy agrupados (varianza baja)
+   - Números muy dispersos (varianza alta)
+   - Solución: Revisar implementación del algoritmo
+
+3. **Falla prueba de uniformidad:**
+   - Distribución no equitativa
+   - Presencia de huecos o picos
+   - Solución: Aumentar semilla o cambiar método
+
+4. **Prueba K-S con p-valor < 0.01:**
+   - Diferencia significativa con distribución teórica
+   - Generador no confiable
+   - Solución: Utilizar generador diferente
+
+---
+
+## CASOS DE USO Y APLICACIONES
+
+### Aplicación 1: Simulación Monte Carlo
+
+**Contexto:**
+Estimar el valor de π mediante método de Monte Carlo lanzando puntos aleatorios en un cuadrado unitario.
+
+**Procedimiento:**
+1. Generar 10000 números con generador uniforme
+2. Tomar pares (x,y) de números consecutivos
+3. Verificar si x² + y² ≤ 1 (dentro del círculo)
+4. Estimar π = 4 × (puntos_dentro / total_puntos)
+
+**Generador recomendado:**
+Multiplicador Congruencial o NumPy Uniforme para mejor precisión.
+
+### Aplicación 2: Modelado de Sistema de Colas
+
+**Contexto:**
+Simular tiempos entre llegadas de clientes a un sistema de servicio.
+
+**Procedimiento:**
+1. Usar generador exponencial con λ apropiado
+2. λ = tasa de llegadas (ej: λ=5 clientes/minuto)
+3. Generar 500 tiempos entre llegadas
+4. Analizar estadísticas del sistema
+
+**Validación:**
+Verificar que media ≈ 1/λ mediante prueba de medias.
+
+### Aplicación 3: Generación de Datos de Prueba
+
+**Contexto:**
+Crear datasets sintéticos para pruebas de software o algoritmos de machine learning.
+
+**Procedimiento:**
+1. Definir distribución requerida (normal, uniforme, etc.)
+2. Generar cantidad necesaria de datos
+3. Validar con pruebas estadísticas
+4. Exportar para uso en aplicación
+
+**Consideraciones:**
+Usar generadores de alta calidad (NumPy) para datos críticos.
+
+### Aplicación 4: Criptografía Básica
+
+**Contexto:**
+Generar claves o números para aplicaciones criptográficas simples.
+
+**Generador recomendado:**
+Regla 30 (usado por Wolfram) o generadores criptográficamente seguros externos.
+
+**Advertencia:**
+Los generadores implementados aquí son para propósitos educativos. Para criptografía seria, usar bibliotecas especializadas como `secrets` en Python.
+
+---
+
+## EJEMPLOS PRÁCTICOS PASO A PASO
+
+### Ejemplo 1: Validar Generador de Cuadrados Medios
+
+**Objetivo:**
+Determinar si el método de cuadrados medios con semilla 5115 produce números de calidad aceptable.
+
+**Pasos:**
+
+1. Iniciar sistema
+2. Seleccionar "1. Algoritmo de Cuadrados Medios"
+3. Configurar:
+   - Cantidad: 100
+   - Semilla: 5115
+   - Nivel de confianza: 0.95
+4. Generar números
+5. Ejecutar Prueba de Medias
+6. Ejecutar Prueba de Varianza
+7. Ejecutar Prueba de Uniformidad
+8. Mostrar Histograma
+
+**Análisis de resultados:**
+
+Supongamos que obtenemos:
+- Media: 0.495 (cercana a 0.5) ✓
+- Varianza: 0.078 (cercana a 0.0833) ✓
+- Prueba de medias: ACEPTA H0 ✓
+- Prueba de varianza: ACEPTA H0 ✓
+- Prueba de uniformidad: Chi² = 12.5, crítico = 16.9 (ACEPTA H0) ✓
+- Histograma: Barras relativamente uniformes ✓
+
+**Conclusión:**
+Para una muestra de 100 números, el generador de cuadrados medios con esta semilla produce resultados aceptables. Sin embargo, para aplicaciones críticas o muestras grandes, se recomienda un generador más robusto.
+
+### Ejemplo 2: Comparar Dos Generadores
+
+**Objetivo:**
+Comparar la calidad entre Cuadrados Medios y Multiplicador Congruencial.
+
+**Procedimiento:**
+
+**Prueba 1 - Cuadrados Medios:**
+1. Generar 500 números con semilla 5115
+2. Ejecutar todas las pruebas
+3. Anotar resultados
+
+**Prueba 2 - Multiplicador Congruencial:**
+1. Generar 500 números con parámetros:
+   - Semilla: 7
+   - Multiplicador: 5
+   - Módulo: 1024
+2. Ejecutar todas las pruebas
+3. Anotar resultados
+
+**Comparación:**
+
+| Criterio | Cuadrados Medios | Mult. Congruencial |
+|----------|------------------|-------------------|
+| Prueba Medias | ACEPTA | ACEPTA |
+| Prueba Varianza | RECHAZA | ACEPTA |
+| Prueba Uniformidad | ACEPTA | ACEPTA |
+| Histograma | Irregular | Uniforme |
+
+**Conclusión:**
+El multiplicador congruencial muestra mejor desempeño en varianza y uniformidad visual, confirmando su superioridad para aplicaciones prácticas.
+
+### Ejemplo 3: Generar Dataset Normal para Machine Learning
+
+**Objetivo:**
+Crear un dataset de 1000 valores con distribución normal para entrenar un modelo.
+
+**Pasos:**
+
+1. Seleccionar "11. Generador de Números Normales"
+2. Configurar:
+   - Cantidad: 1000
+   - Media: 100
+   - Desviación estándar: 15
+   - Nivel de confianza: 0.95
+3. Generar números
+4. Mostrar histograma para verificar forma de campana
+5. Verificar estadísticas:
+   - Media debe estar cerca de 100
+   - Desviación estándar cerca de 15
+6. Copiar datos de la tabla para uso externo
+
+**Verificación:**
+- 68% de datos entre 85 y 115
+- 95% de datos entre 70 y 130
+- 99.7% de datos entre 55 y 145
+
+---
+
+## SOLUCIÓN DE PROBLEMAS COMUNES
+
+### Problema 1: Error "La semilla debe tener número par de dígitos"
+
+**Causa:**
+El método de cuadrados medios requiere semillas con cantidad par de dígitos.
+
+**Solución:**
+Cambiar semilla a valores como: 12, 1234, 5115, 123456
+
+**Ejemplo incorrecto:** 123, 12345
+**Ejemplo correcto:** 1234, 123456
+
+### Problema 2: "Se requieren al menos 30 números para la prueba"
+
+**Causa:**
+Las pruebas estadísticas requieren muestra mínima para ser válidas estadísticamente.
+
+**Solución:**
+Aumentar cantidad de números a generar:
+- Mínimo absoluto: 30
+- Recomendado: 100 o más
+- Para pruebas rigurosas: 500 a 1000
+
+### Problema 3: Todas las pruebas rechazan H0
+
+**Causa:**
+El generador no produce números de calidad aceptable o los parámetros son inadecuados.
+
+**Soluciones:**
+1. Verificar parámetros del generador:
+   - Cuadrados medios: Cambiar semilla
+   - Congruencial: Ajustar a, m
+2. Aumentar tamaño de muestra
+3. Cambiar a generador más robusto
+4. Verificar que no haya errores en implementación
+
+### Problema 4: "ModuleNotFoundError: No module named 'numpy'"
+
+**Causa:**
+Las bibliotecas requeridas no están instaladas.
+
+**Solución paso a paso:**
+```bash
+pip install numpy
+pip install matplotlib
+pip install pandas
+pip install scipy
+```
+
+O instalar todas juntas:
+```bash
+pip install numpy matplotlib pandas scipy
+```
+
+### Problema 5: La ventana de Tkinter no aparece
+
+**Causa:**
+Tkinter no está instalado correctamente.
+
+**Solución por sistema operativo:**
+
+**Windows:**
+- Reinstalar Python desde python.org
+- Durante instalación, marcar "tcl/tk and IDLE"
+
+**Linux (Ubuntu/Debian):**
+```bash
+sudo apt-get update
+sudo apt-get install python3-tk
+```
+
+**Linux (Fedora):**
+```bash
+sudo dnf install python3-tkinter
+```
+
+**macOS:**
+Tkinter viene con Python oficial. Si falla:
+- Instalar Python desde python.org (no desde Homebrew)
+- O instalar tk: `brew install python-tk`
+
+### Problema 6: Los números generados son todos iguales o cero
+
+**Causa:**
+Semilla degenerada o parámetros incorrectos.
+
+**Solución:**
+
+**Para Cuadrados Medios:**
+- Evitar semillas con muchos ceros: 0000, 0012, 1000
+- Usar semillas "mixtas": 5115, 1234, 3579
+
+**Para Congruencial:**
+- Verificar que gcd(a, m) = 1
+- Asegurar que semilla < módulo
+- Usar valores recomendados: a=5, m=1024, seed=7
+
+### Problema 7: El histograma no se ve bien o está vacío
+
+**Causa:**
+Pocos números generados o problema de visualización.
+
+**Solución:**
+1. Generar al menos 50 números para histograma visible
+2. Para histograma detallado: 200+ números
+3. Cerrar y reabrir ventana de histograma
+4. Verificar que matplotlib esté instalado correctamente
+
+### Problema 8: Error "invalid literal for int()"
+
+**Causa:**
+Campo de entrada contiene valor no numérico.
+
+**Solución:**
+Verificar que todos los campos contengan solo números:
+- Cantidad: números enteros (100, 500)
+- Semilla: números enteros sin espacios
+- Parámetros decimales: usar punto, no coma (1.5, no 1,5)
+
+### Problema 9: Lentitud al generar muchos números
+
+**Causa:**
+Algunos algoritmos (Conway, Regla 30) son computacionalmente intensivos.
+
+**Solución:**
+- Para autómatas celulares: Limitar a 1000-2000 números
+- Reducir tamaño de tablero (Conway: 10-20, Reglas: 30-50)
+- Para cantidades grandes (10000+): Usar generadores NumPy
+
+### Problema 10: Resultados inconsistentes entre ejecuciones
+
+**Causa:**
+Algunos generadores usan NumPy's random que tiene estado interno.
+
+**Comportamiento esperado:**
+- Generadores determinísticos (Cuadrados, Productos, Congruencial): Misma semilla = mismos resultados
+- Generadores NumPy (Uniforme, Normal, etc.): Pueden variar entre ejecuciones
+
+**Para reproducibilidad en NumPy:**
+Agregar al inicio del código:
+```python
+np.random.seed(42)  # o cualquier número fijo
+```
+
+---
+
+## REFERENCIAS TÉCNICAS Y BIBLIOGRAFÍA
+
+### Libros Fundamentales:
+
+1. Knuth, Donald E. (1997). "The Art of Computer Programming, Volume 2: Seminumerical Algorithms", 3rd Edition. Addison-Wesley.
+   - Capítulo 3: Números Aleatorios
+   - Referencia definitiva sobre generadores pseudoaleatorios
+
+2. Press, William H., et al. (2007). "Numerical Recipes: The Art of Scientific Computing", 3rd Edition. Cambridge University Press.
+   - Capítulo 7: Random Numbers
+   - Implementaciones prácticas y pruebas
+
+3. Law, Averill M., Kelton, W. David (2000). "Simulation Modeling and Analysis", 3rd Edition. McGraw-Hill.
+   - Capítulo 7: Random-Number Generation
+   - Aplicaciones en simulación
+
+### Artículos Clásicos:
+
+4. Von Neumann, J., Various Techniques Used in Connection with Random Digits, in A.S. Householder, G.E. Forsythe, and H.H. Germond, eds., Monte Carlo Method, National Bureau of Standards Applied Mathematics Series, vol. 12 (Washington, D.C.: U.S. Government Printing Office, 1951), pp. 36-38.
+
+5. Lehmer, D.H. (1951). "Mathematical methods in large-scale computing units". Proceedings of a Second Symposium on Large-Scale Digital Calculating Machinery. Harvard University Press. pp. 141-146.
+
+6. Wolfram, Stephen (1983). "Statistical mechanics of cellular automata". Reviews of Modern Physics. 55 (3): 601-644.
+
+7. Marsaglia, George (1968). "Random numbers fall mainly in the planes". Proceedings of the National Academy of Sciences. 61 (1): 25-28.
+
+8. L'Ecuyer, Pierre (1999). "Tables of Linear Congruential Generators of Different Sizes and Good Lattice Structure". Mathematics of Computation. 68 (225): 249-260.
+
+### Estándares y Pruebas:
+
+9. Rukhin, A., et al. (2010). "A Statistical Test Suite for Random and Pseudorandom Number Generators for Cryptographic Applications". NIST Special Publication 800-22 Revision 1a.
+
+10. Marsaglia, George (1996). "DIEHARD: A Battery of Tests of Randomness".
+
+11. L'Ecuyer, Pierre, Simard, Richard (2007). "TestU01: A C Library for Empirical Testing of Random Number Generators". ACM Transactions on Mathematical Software. 33 (4): Article 22.
+
+### Recursos Online:
+
+12. NumPy Documentation: Random sampling (numpy.random)
+    https://numpy.org/doc/stable/reference/random/index.html
+
+13. SciPy Documentation: Statistical functions
+    https://docs.scipy.org/doc/scipy/reference/stats.html
+
+14. Python Documentation: random — Generate pseudo-random numbers
+    https://docs.python.org/3/library/random.html
+
+### Distribuciones Probabilísticas:
+
+15. Johnson, N.L., Kotz, S., Balakrishnan, N. (1994). "Continuous Univariate Distributions, Volume 1", 2nd Edition. Wiley.
+
+16. Johnson, N.L., Kotz, S., Balakrishnan, N. (1995). "Continuous Univariate Distributions, Volume 2", 2nd Edition. Wiley.
+
+---
+
+## GLOSARIO DE TÉRMINOS
+
+**Aleatoriedad:** Propiedad de una secuencia donde cada elemento es impredecible y no depende de elementos previos.
+
+**Autómata Celular:** Sistema dinámico discreto formado por una red de células que evolucionan según reglas basadas en el estado de células vecinas.
+
+**Chi-cuadrado:** Distribución de probabilidad continua utilizada en pruebas de bondad de ajuste y de independencia.
+
+**Ciclo:** En generadores pseudoaleatorios, secuencia de números que se repite periódicamente.
+
+**Distribución Uniforme:** Distribución de probabilidad donde todos los valores en un intervalo tienen la misma probabilidad de ocurrir.
+
+**Función de Distribución Acumulada (FDA):** Función que da la probabilidad de que una variable aleatoria tome un valor menor o igual a x.
+
+**Generador Congruencial Lineal:** Algoritmo que genera números pseudoaleatorios mediante aritmética modular.
+
+**Hipótesis Nula (H0):** En pruebas estadísticas, afirmación que se asume verdadera hasta que la evidencia indique lo contrario.
+
+**Kolmogorov-Smirnov:** Prueba no paramétrica que compara distribuciones empíricas con distribuciones teóricas.
+
+**Nivel de Confianza:** Probabilidad de que un intervalo de confianza contenga el parámetro poblacional verdadero.
+
+**Número Pseudoaleatorio:** Número generado por un algoritmo determinístico que simula propiedades de números verdaderamente aleatorios.
+
+**P-valor:** Probabilidad de obtener resultados al menos tan extremos como los observados, asumiendo que la hipótesis nula es verdadera.
+
+**Periodo:** Longitud de la secuencia antes de que un generador pseudoaleatorio comience a repetirse.
+
+**Prueba de Bondad de Ajuste:** Prueba estadística que determina si una muestra proviene de una distribución específica.
+
+**Semilla:** Valor inicial que determina la secuencia de números generados por un algoritmo pseudoaleatorio.
+
+**Varianza:** Medida de dispersión que indica cuánto se desvían los datos de su media.
+
+**Z-estadístico:** Estadística de prueba normalizada utilizada en pruebas de hipótesis para distribuciones normales.
+
+---
+
+## CHECKLIST DE ENTREGA DEL PROYECTO
+
+### Verificación de Instalación:
+- [ ] Python 3.10 o superior instalado
+- [ ] Comando `python --version` muestra versión correcta
+- [ ] NumPy instalado y funcional
+- [ ] Matplotlib instalado y funcional
+- [ ] Pandas instalado y
